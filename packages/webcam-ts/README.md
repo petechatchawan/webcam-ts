@@ -1,6 +1,13 @@
 # webcam-ts
 
-A framework-agnostic, SSR-safe TypeScript library for browser webcam sessions.
+A framework-agnostic, SSR-safe TypeScript webcam library built on
+`getUserMedia`: camera permissions, device switching, photo capture, and
+controls. One `Webcam` owns the stream and stops its tracks on stop and
+dispose.
+
+[![npm version](https://img.shields.io/npm/v/webcam-ts)](https://www.npmjs.com/package/webcam-ts)
+[![npm downloads](https://img.shields.io/npm/dm/webcam-ts)](https://www.npmjs.com/package/webcam-ts)
+[![license](https://img.shields.io/npm/l/webcam-ts)](https://github.com/petechatchawan/webcam-ts/blob/master/packages/webcam-ts/LICENSE)
 
 ## Demo
 
@@ -15,28 +22,57 @@ entrypoints.
 npm install webcam-ts
 ```
 
-## Public entrypoints
+## Quick start
 
-The package keeps the browser APIs close to their platform names and groups
-services by entrypoint. Type-only exports are listed after the runtime APIs.
-The root entrypoint uses `Webcam` for the core session and its domain types;
-subpaths use concise names because the import path already provides the
-scope, such as `Preview` from `webcam-ts/preview` and `Capture` from
-`webcam-ts/capture`.
-The previous `Webcam`-prefixed service names are not exported as compatibility
-aliases; use the names listed below.
+Open the camera, show it in a `<video>` element, take a photo, and release the
+camera:
 
-| Import               | Runtime APIs                                                                                                                                                               | Types                                                                                                                                                                                                                                                |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `webcam-ts`          | `Webcam`, `WebcamError`, `buildMediaStreamConstraints`                                                                                                                     | `WebcamOptions`, `WebcamRequest`, `ConstraintNumber`, `ConstraintString`, `WebcamState`, `WebcamStatus`, `WebcamEvent`, `WebcamEventListener`, `WebcamOperation`, `WebcamErrorCode`, `WebcamErrorOptions`, `WebcamErrorSnapshot`, `MediaDevicesPort` |
-| `webcam-ts/preview`  | `Preview`                                                                                                                                                                  | `PreviewOptions`                                                                                                                                                                                                                                     |
-| `webcam-ts/capture`  | `Capture`, `CanvasFrameEncoder`                                                                                                                                            | `CaptureOptions`, `FrameEncoder`, `CropRegion`, `CaptureFrameOptions`, `CaptureBlobOptions`, `CapturedBlob`, `CapturedImageData`, `CapturedImageBitmap`                                                                                              |
-| `webcam-ts/devices`  | `DeviceManager`, `PermissionService`                                                                                                                                       | `DeviceCapabilityInfo`, `DeviceCapabilityInfoOptions`, `DeviceManagerOptions`, `DeviceListChangeListener`, `MediaPermissionState`, `PermissionMap`, `PermissionRequest`, `PermissionServiceOptions`                                                  |
-| `webcam-ts/controls` | `Controls`                                                                                                                                                                 | `ControlUpdate`                                                                                                                                                                                                                                      |
-| `webcam-ts/testing`  | `FakeMediaStreamTrack`, `FakeMediaStream`, `FakeMediaDevicesPort`, `EventHub`, `assertCommandAllowed`, `stopStream`, `BrowserMediaDevicesAdapter`, `normalizeBrowserError` | No additional type-only exports                                                                                                                                                                                                                      |
+```ts
+import { Webcam } from "webcam-ts";
+import { Preview } from "webcam-ts/preview";
+import { Capture } from "webcam-ts/capture";
 
-The testing subpath is for tests and low-level integrations. Most applications
-only need the root, preview, capture, devices, and controls entrypoints.
+const video = document.querySelector<HTMLVideoElement>("video");
+if (!video) throw new Error("Missing <video> element");
+
+const webcam = new Webcam();
+const preview = new Preview(video);
+const capture = new Capture(webcam);
+preview.bind(webcam);
+
+try {
+	await webcam.start({
+		resolution: { width: { ideal: 1280 }, height: { ideal: 720 } },
+	});
+	const photo = await capture.toBlob({ type: "image/jpeg", quality: 0.9 });
+	console.log(photo.blob, photo.width, photo.height);
+} finally {
+	capture.dispose();
+	preview.dispose();
+	await webcam.dispose();
+}
+```
+
+## Requirements
+
+- A browser with `navigator.mediaDevices.getUserMedia`, served from a secure
+  context (HTTPS or `localhost`).
+- ESM only. Use `import`; `require("webcam-ts")` is not supported.
+- TypeScript with `moduleResolution` set to `bundler`, `node16`, or `nodenext`
+  in an ESM project. The legacy `node` (node10) resolution cannot find the
+  types of the `webcam-ts/preview`, `/capture`, `/devices`, and `/controls`
+  subpaths.
+- Importing the package and constructing `Webcam` is safe during server-side
+  rendering. Calling `start()` outside a browser rejects with a `WebcamError`
+  (`UNSUPPORTED_RUNTIME`).
+
+## Using it with a framework
+
+`webcam-ts` has no framework dependency and works with React, Vue, Svelte,
+Angular, Solid, or plain JavaScript. Create the `Webcam` in your framework's
+mount hook (for example `useEffect`, `onMounted`, or `onMount`) and call
+`dispose()` in the cleanup so the camera is released when the component
+unmounts. Bind the `<video>` element with `Preview`.
 
 ## Start, inspect, stop, and dispose
 
@@ -627,6 +663,27 @@ const normalized = normalizeBrowserError(
 console.log(normalized.code);
 ```
 
+## Public entrypoints
+
+The package keeps the browser APIs close to their platform names and groups
+services by entrypoint. Type-only exports are listed after the runtime APIs.
+The root entrypoint uses `Webcam` for the core session and its domain types;
+subpaths use concise names because the import path already provides the
+scope, such as `Preview` from `webcam-ts/preview` and `Capture` from
+`webcam-ts/capture`.
+
+| Import               | Runtime APIs                                                                                                                                                               | Types                                                                                                                                                                                                                                                |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `webcam-ts`          | `Webcam`, `WebcamError`, `buildMediaStreamConstraints`                                                                                                                     | `WebcamOptions`, `WebcamRequest`, `ConstraintNumber`, `ConstraintString`, `WebcamState`, `WebcamStatus`, `WebcamEvent`, `WebcamEventListener`, `WebcamOperation`, `WebcamErrorCode`, `WebcamErrorOptions`, `WebcamErrorSnapshot`, `MediaDevicesPort` |
+| `webcam-ts/preview`  | `Preview`                                                                                                                                                                  | `PreviewOptions`                                                                                                                                                                                                                                     |
+| `webcam-ts/capture`  | `Capture`, `CanvasFrameEncoder`                                                                                                                                            | `CaptureOptions`, `FrameEncoder`, `CropRegion`, `CaptureFrameOptions`, `CaptureBlobOptions`, `CapturedBlob`, `CapturedImageData`, `CapturedImageBitmap`                                                                                              |
+| `webcam-ts/devices`  | `DeviceManager`, `PermissionService`                                                                                                                                       | `DeviceCapabilityInfo`, `DeviceCapabilityInfoOptions`, `DeviceManagerOptions`, `DeviceListChangeListener`, `MediaPermissionState`, `PermissionMap`, `PermissionRequest`, `PermissionServiceOptions`                                                  |
+| `webcam-ts/controls` | `Controls`                                                                                                                                                                 | `ControlUpdate`                                                                                                                                                                                                                                      |
+| `webcam-ts/testing`  | `FakeMediaStreamTrack`, `FakeMediaStream`, `FakeMediaDevicesPort`, `EventHub`, `assertCommandAllowed`, `stopStream`, `BrowserMediaDevicesAdapter`, `normalizeBrowserError` | No additional type-only exports                                                                                                                                                                                                                      |
+
+The testing subpath is for tests and low-level integrations. Most applications
+only need the root, preview, capture, devices, and controls entrypoints.
+
 ## Runtime contract
 
 - Browser-focused, with SSR-safe package imports and Webcam construction. Browser
@@ -636,5 +693,30 @@ console.log(normalized.code);
 - Preview, capture, device, permission, and control services remain separate.
 - Error, state, and event values are typed.
 
-The package does not export legacy compatibility aliases; use the public API
-names listed above.
+## Migrating from ts-webcam
+
+`webcam-ts` is the successor to the `ts-webcam` package (versions 1.x and 2.x).
+The API is not drop-in compatible: one `Webcam` owns the stream, and preview,
+capture, devices, permissions, and controls are separate services imported from
+subpaths. Callbacks became a single `subscribe` event stream.
+
+| ts-webcam                                        | webcam-ts                                                                        |
+| ------------------------------------------------ | -------------------------------------------------------------------------------- |
+| `new TsWebcam()`                                 | `new Webcam()`                                                                   |
+| `getVideoDevices()`                              | `new DeviceManager().listDevices()` from `webcam-ts/devices`                     |
+| `startCamera(config)`                            | `await webcam.start(request)`                                                    |
+| `config.deviceInfo`                              | `request.device` (the whole `MediaDeviceInfo`)                                   |
+| `config.preferredResolutions`                    | `request.resolution: { width: { ideal }, height: { ideal } }`                    |
+| `config.videoElement`, `config.enableMirror`     | `new Preview(video, { mirror }).bind(webcam)` from `webcam-ts/preview`           |
+| `config.enableAudio`                             | `request.audio`                                                                  |
+| `onStateChange`, `onStreamStart`, `onStreamStop` | `webcam.subscribe(listener)`: `state-changed` and `stream-changed` events        |
+| `onError`                                        | `operation-failed` event and `WebcamError` with a `code`                         |
+| `stopCamera()`                                   | `await webcam.stop()`                                                            |
+| `captureImage({ imageType, quality, scale })`    | `new Capture(webcam).toBlob({ type, quality, scale })` from `webcam-ts/capture`  |
+| `captureImage()` result `base64`                 | not provided; convert the returned `blob` yourself                               |
+| `getDeviceCapabilities(deviceId)`                | `manager.snapshotCapabilities(device, { webcam })`                               |
+| `requestPermissions(constraints)`                | `new PermissionService().request({ video, audio })` from `webcam-ts/devices`     |
+| `setTorch`, `setZoom`, `setFocusMode`            | `new Controls(webcam).set({ torch, zoom, focusMode })` from `webcam-ts/controls` |
+| `dispose()`                                      | `await webcam.dispose()`                                                         |
+
+`webcam-ts` is ESM only and has no Angular peer dependency.
