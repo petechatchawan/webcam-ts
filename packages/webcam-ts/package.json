@@ -1,6 +1,6 @@
 {
   "name": "webcam-ts",
-  "version": "5.1.0",
+  "version": "5.1.1",
   "description": "TypeScript webcam library: navigator.mediaDevices / getUserMedia sessions with camera permissions, device switching, photo capture and controls. Framework-agnostic, SSR-safe, zero dependencies.",
   "type": "module",
   "main": "./dist/index.js",
