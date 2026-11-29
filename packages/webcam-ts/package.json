@@ -49,7 +49,7 @@
   "author": "Pete Chatchawan",
   "repository": {
     "type": "git",
-    "url": "https://github.com/petechatchawan/webcam-ts.git"
+    "url": "git+https://github.com/petechatchawan/webcam-ts.git"
   },
   "homepage": "https://github.com/petechatchawan/webcam-ts#readme",
   "bugs": {
