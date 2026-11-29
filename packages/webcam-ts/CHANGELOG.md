@@ -1,5 +1,12 @@
 # Changelog
 
+## 5.1.1 — 2026-11-30
+
+- Documentation and package metadata only; no API or behavior changes.
+- New npm description and keywords.
+- README: Quick start, Requirements (ESM-only, secure context, TypeScript module
+  resolution), and a framework lifecycle note.
+
 ## 5.1.0 — 2026-09-30
 
 - `WebcamRequest` takes a whole `MediaDeviceInfo` (`device?`) instead of a
